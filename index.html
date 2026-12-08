@@ -31,8 +31,10 @@ tr:last-child td{border-bottom:0}
 tr.top td:first-child::after{content:" \1F451"}
 .sort{all:unset;cursor:pointer;display:inline-flex;gap:4px;text-decoration:underline dotted;text-underline-offset:3px}
 .sort:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
-.chart{position:relative}
-.bar-row{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;height:30px}
+.chart{position:relative;display:grid;grid-template-columns:max-content 1fr;column-gap:10px;align-items:center}
+.bar-row{display:contents}
+.bar-name,.bar-track{height:30px}
+.bar-name{display:flex;align-items:center}
 .bar-name{font-size:13px;color:var(--muted)}
 .bar-track{display:flex;align-items:center;gap:6px}
 .bar{height:20px;border-radius:3px;background:var(--accent);min-width:2px}
@@ -127,7 +129,7 @@ function render(){
     const tr = document.createElement('div'); tr.className='bar-track';
     const b = document.createElement('div'); b.className='bar'; b.style.width = `calc((100% - 48px) * ${o.wins/max})`;
     const v = document.createElement('span'); v.className='bar-val'; v.textContent = fmt(o.wins);
-    tr.append(b,v); row.append(nm,tr); return row; }));
+    nm.title = tr.title = row.title; tr.append(b,v); row.append(nm,tr); return row; }));
   const leader = overall[0] && overall[0].wins > 0 ? overall[0].player : null;
   let trows = overall.slice();
   if (sort.col){ const c = sort.col, s = sort.dir==='asc'?1:-1; trows.sort((a,b) => s*(a[c]-b[c]) || b.wins-a.wins || b.played-a.played); }
