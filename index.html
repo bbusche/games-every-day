@@ -39,6 +39,8 @@ tr.top td:first-child::after{content:" \1F451"}
 .bar-track{display:flex;align-items:center;gap:6px}
 .bar{height:20px;border-radius:3px;background:var(--accent);min-width:2px}
 .bar-val{font-size:13px;font-variant-numeric:tabular-nums}
+.toggle{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-size:14px;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--accent)}
 details{font-size:13px;color:var(--muted)}
 details li{margin-bottom:4px}
 footer{margin-top:20px;font-size:12px;color:var(--muted)}
@@ -51,7 +53,7 @@ footer{margin-top:20px;font-size:12px;color:var(--muted)}
     <select id="year" aria-label="Year"></select>
   </div>
   <p class="lede"><b id="leader">—</b> leads the family with <b id="leadwins">—</b> daily wins across all games <span id="period"></span>.</p>
-  <p class="sub">Results posted in the family group chat since <span id="since"></span>. A daily win is the best score on a puzzle that at least two of us played; ties all count as wins.</p>
+  <p class="sub">Results posted in the family group chat since <span id="since"></span>. <span id="rule"></span></p>
 
   <div class="grid">
     <div class="card"><h2>Daily wins, all games</h2><p class="note" id="period-note"></p><div class="chart" id="chart" role="img"></div></div>
@@ -64,6 +66,8 @@ footer{margin-top:20px;font-size:12px;color:var(--muted)}
   </div>
 
   <div class="grid" id="games"></div>
+
+  <label class="toggle"><input type="checkbox" id="solo"> Count a win if nobody else posted a result that day</label>
 
   <details><summary>How the scores are read</summary><ul>
     <li>Each game's shared result is read from the group chat: Wordle guesses, Connections mistakes (rows that weren't one color), Strands hints (light bulbs), Pips solve time, MapTap final score and Krillion score.</li>
@@ -93,13 +97,13 @@ let sort = {col:null, dir:'desc'};
 const first = rowsAll.reduce((m,r) => r.date < m ? r.date : m, rowsAll[0].date);
 document.getElementById('since').textContent = new Date(first+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
 
-function compute(year){
+function compute(year, solo){
   const rows = year ? rowsAll.filter(r => r.date.startsWith(year)) : rowsAll;
   const byPuzzle = new Map(), wins = new Map(), stats = new Map();
   for (const r of rows){ const k = r.game+'|'+r.puzzle; (byPuzzle.get(k) || byPuzzle.set(k,[]).get(k)).push(r); }
   const high = Object.fromEntries(GAMES.map(g => [g.id, g.high]));
   for (const rs of byPuzzle.values()){
-    if (rs.length < 2) continue;
+    if (rs.length < 2 && !solo) continue;
     const scores = rs.map(r => r.score);
     const top = high[rs[0].game] ? Math.max(...scores) : Math.min(...scores);
     for (const r of rs) if (r.score === top){ const k = r.game+'|'+r.player; wins.set(k,(wins.get(k)||0)+1); }
@@ -115,7 +119,9 @@ function compute(year){
 
 function render(){
   const year = sel.value;
-  const {leaders, overall} = compute(year);
+  const solo = document.getElementById('solo').checked;
+  const {leaders, overall} = compute(year, solo);
+  document.getElementById('rule').textContent = solo ? 'A daily win is the best score on a puzzle, including days when only one person posted it; ties all count as wins.' : 'A daily win is the best score on a puzzle that at least two of us played; ties all count as wins.';
   document.getElementById('leader').textContent = overall[0] ? overall[0].player : '—';
   document.getElementById('leadwins').textContent = overall[0] ? fmt(overall[0].wins) : '—';
   document.getElementById('period').textContent = year ? 'in ' + year : 'since ' + document.getElementById('since').textContent;
@@ -153,6 +159,7 @@ function render(){
 function mkRow(cells, top, span){ const tr = document.createElement('tr'); if (top) tr.className='top';
   for (const c of cells){ const td = document.createElement('td'); td.textContent=c; if (span) td.colSpan=span; tr.append(td); } return tr; }
 sel.addEventListener('change', render);
+document.getElementById('solo').addEventListener('change', render);
 document.querySelectorAll('button.sort').forEach(btn => btn.addEventListener('click', () => {
   const c = btn.dataset.col;
   if (sort.col !== c) sort = {col:c, dir:'desc'}; else if (sort.dir==='desc') sort.dir='asc'; else sort = {col:null, dir:'desc'};
